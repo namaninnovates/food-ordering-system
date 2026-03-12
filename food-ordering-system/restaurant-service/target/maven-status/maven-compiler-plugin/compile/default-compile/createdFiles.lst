@@ -1,0 +1,8 @@
+com\lab\restaurant\config\CorsConfig.class
+com\lab\restaurant\model\MenuItem$MenuItemBuilder.class
+com\lab\restaurant\controller\MenuController.class
+com\lab\restaurant\model\MenuItem.class
+com\lab\restaurant\service\MenuService.class
+com\lab\restaurant\RestaurantServiceApplication.class
+com\lab\restaurant\service\MenuService$Stats.class
+com\lab\restaurant\service\MenuService$ServiceUnavailableException.class

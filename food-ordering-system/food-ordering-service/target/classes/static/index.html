@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dan's Restro</title>
+<style>
+/* ─── Reset & Variables ────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #0f0e0c;
+  --surface:   #1a1814;
+  --card:      #201d18;
+  --border:    #2d2820;
+  --gold:      #c8a96e;
+  --gold-dim:  #7a6440;
+  --cream:     #e8ddc8;
+  --muted:     #6b5e4e;
+  --green:     #4a7c59;
+  --red:       #9b3a3a;
+  --amber:     #c87941;
+  --radius:    4px;
+}
+body {
+  background: var(--bg);
+  color: var(--cream);
+  font-family: 'Georgia', serif;
+  min-height: 100vh;
+}
+
+/* ─── Header ─────────────────────────────────────────────────────── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.5rem 3rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.brand { display: flex; flex-direction: column; gap: .2rem; }
+.brand-name { font-size: 1.6rem; font-weight: 400; color: var(--gold); letter-spacing: .05em; }
+.brand-sub  { font-family: monospace; font-size: .65rem; color: var(--muted); letter-spacing: .2em; text-transform: uppercase; }
+.service-info { text-align: right; font-family: monospace; font-size: .65rem; color: var(--muted); line-height: 1.8; }
+.service-info strong { color: var(--gold); font-weight: normal; }
+
+/* ─── Controls ───────────────────────────────────────────────────── */
+.controls {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: 1rem 3rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.btn {
+  font-family: monospace; font-size: .7rem; letter-spacing: .15em;
+  text-transform: uppercase; padding: .6rem 1.5rem;
+  border: 1px solid var(--gold); background: transparent; color: var(--gold);
+  cursor: pointer; border-radius: var(--radius);
+  transition: all .2s;
+}
+.btn:hover:not(:disabled) { background: var(--gold); color: var(--bg); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.secondary { border-color: var(--border); color: var(--muted); }
+.btn.secondary:hover { border-color: var(--muted); color: var(--cream); background: transparent; }
+
+.filters { display: flex; gap: .5rem; flex-wrap: wrap; }
+.pill {
+  font-family: monospace; font-size: .6rem; letter-spacing: .12em; text-transform: uppercase;
+  padding: .4rem .9rem; border: 1px solid var(--border); color: var(--muted);
+  cursor: pointer; border-radius: var(--radius); background: transparent;
+  transition: all .2s;
+}
+.pill.active { border-color: var(--gold-dim); color: var(--gold); background: rgba(200,169,110,.07); }
+
+.spacer { flex: 1; }
+.attempt-badge {
+  font-family: monospace; font-size: .65rem; color: var(--muted);
+}
+.attempt-badge .n { color: var(--amber); font-weight: bold; }
+
+/* ─── Status bar ─────────────────────────────────────────────────── */
+.status-bar {
+  display: none; align-items: center; gap: .75rem;
+  padding: .75rem 3rem;
+  font-family: monospace; font-size: .65rem; letter-spacing: .12em;
+}
+.status-bar.show { display: flex; }
+.status-bar.loading { background: rgba(200,121,65,.06); border-bottom: 1px solid rgba(200,121,65,.2); color: var(--amber); }
+.status-bar.error   { background: rgba(155,58,58,.06);  border-bottom: 1px solid rgba(155,58,58,.2);  color: var(--red);   }
+.status-bar.success { background: rgba(74,124,89,.06);  border-bottom: 1px solid rgba(74,124,89,.2);  color: var(--green); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.dot.pulse { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.15} }
+
+/* ─── Log panel ──────────────────────────────────────────────────── */
+.log-wrap { padding: 0 3rem; }
+.log-panel {
+  max-height: 0; overflow: hidden;
+  transition: max-height .35s ease;
+  background: var(--surface);
+  border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.log-panel.open { max-height: 200px; }
+.log-inner {
+  padding: .8rem 1.2rem; font-family: monospace; font-size: .62rem; line-height: 1.85;
+  color: var(--muted); overflow-y: auto; max-height: 190px;
+}
+.l-ok   { color: var(--green); }
+.l-err  { color: var(--red);   }
+.l-warn { color: var(--amber); }
+.l-info { color: var(--gold-dim); }
+.log-toggle {
+  font-family: monospace; font-size: .6rem; letter-spacing: .15em; text-transform: uppercase;
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  transition: color .2s; padding: 0;
+}
+.log-toggle:hover { color: var(--cream); }
+
+/* ─── Stats bar ──────────────────────────────────────────────────── */
+.stats-bar {
+  display: none; gap: 3rem; padding: 1rem 3rem;
+  border-top: 1px solid var(--border);
+}
+.stats-bar.show { display: flex; }
+.stat { display: flex; flex-direction: column; gap: .2rem; }
+.stat-val { font-size: 1.3rem; font-weight: 400; color: var(--cream); }
+.stat-lbl { font-family: monospace; font-size: .55rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+
+/* ─── Main content ───────────────────────────────────────────────── */
+.main { padding: 2rem 3rem; }
+
+/* ─── Skeleton ────────────────────────────────────────────────────── */
+.skel-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 2px; background: var(--border); }
+.skel-card { background: var(--card); padding: 1.5rem; animation: shimmer 1.5s ease infinite; }
+.skel-line { background: var(--border); border-radius: 2px; margin-bottom: .6rem; }
+@keyframes shimmer { 0%,100%{opacity:.4} 50%{opacity:.9} }
+
+/* ─── Menu grid ──────────────────────────────────────────────────── */
+.section-label { font-family: monospace; font-size: .58rem; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.2rem; }
+.section-label span { color: var(--gold-dim); }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 2px; background: var(--border); }
+.menu-card {
+  background: var(--card); padding: 1.5rem;
+  cursor: pointer; transition: background .2s;
+  opacity: 0; transform: translateY(14px);
+  animation: fadeUp .4s ease forwards;
+}
+.menu-card:hover { background: #2a2318; }
+@keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+.cat    { font-family: monospace; font-size: .55rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-dim); margin-bottom: .6rem; }
+.mname  { font-size: 1.25rem; font-weight: 400; margin-bottom: .4rem; line-height: 1.2; }
+.mdesc  { font-size: .85rem; color: var(--muted); line-height: 1.55; margin-bottom: 1.2rem; }
+.mfooter { display: flex; align-items: flex-end; justify-content: space-between; }
+.mprice { font-size: 1.3rem; }
+.mprice small { font-size: .65rem; color: var(--muted); font-family: monospace; }
+.tag { font-family: monospace; font-size: .52rem; letter-spacing: .1em; text-transform: uppercase; padding: .28rem .6rem; border: 1px solid var(--border); color: var(--muted); border-radius: 2px; }
+.tag.VEG     { border-color: var(--green); color: var(--green); }
+.tag.SPICY   { border-color: var(--amber); color: var(--amber); }
+.tag.POPULAR { border-color: var(--gold-dim); color: var(--gold); }
+
+/* ─── Error state ────────────────────────────────────────────────── */
+.error-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 5rem 2rem; animation: fadeUp .5s ease forwards; }
+.error-icon  { font-size: 3.5rem; margin-bottom: 1.5rem; opacity: .4; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.error-title { font-size: 2rem; font-weight: 400; margin-bottom: .8rem; }
+.error-title em { font-style: italic; color: var(--gold); }
+.error-sub { font-family: monospace; font-size: .65rem; color: var(--muted); line-height: 1.9; max-width: 480px; margin-bottom: 1.5rem; }
+.error-detail { font-family: monospace; font-size: .6rem; color: var(--red); margin-bottom: 1.5rem; }
+.retry-attempts { margin: 1rem 0; width: 100%; max-width: 480px; }
+.attempt-row { display: flex; align-items: center; gap: .6rem; padding: .4rem 0; border-bottom: 1px solid var(--border); font-family: monospace; font-size: .6rem; color: var(--muted); }
+.attempt-row .anum { width: 60px; color: var(--gold-dim); }
+.attempt-row .astatus { flex: 1; }
+.attempt-row.fail .astatus { color: var(--red); }
+.attempt-row.ok   .astatus { color: var(--green); }
+.countdown { font-family: monospace; font-size: .65rem; color: var(--amber); margin-bottom: 1.5rem; }
+
+/* ─── Toast ──────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  background: var(--card); border: 1px solid var(--gold-dim); padding: .8rem 1.2rem;
+  font-family: monospace; font-size: .65rem; color: var(--gold);
+  border-radius: var(--radius);
+  transform: translateY(80px); transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+  z-index: 99;
+}
+.toast.show { transform: translateY(0); }
+
+/* ─── Placeholder ─────────────────────────────────────────────────── */
+.placeholder { text-align: center; padding: 5rem 2rem; font-family: monospace; font-size: .7rem; letter-spacing: .2em; color: var(--muted); }
+.placeholder strong { color: var(--gold); }
+
+/* ─── Responsive ──────────────────────────────────────────────────── */
+@media (max-width:640px) {
+  header, .controls, .main, .stats-bar { padding-left: 1.2rem; padding-right: 1.2rem; }
+  .log-wrap { padding: 0 1.2rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="brand">
+    <div class="brand-name">🍛 Dan's Restro</div>
+    <div class="brand-sub">The Best Indian Cuisine · Microservices Lab</div>
+  </div>
+  <div class="service-info">
+    Restaurant Service (port 8081)<br>
+    Status: <strong id="rsStatus">— not connected —</strong><br>
+    Retry Policy: <strong id="policyLabel">Exponential Backoff + Jitter</strong>
+  </div>
+</header>
+
+<!-- Controls -->
+<div class="controls">
+  <button class="btn" id="fetchBtn" onclick="fetchMenu()">▶ Fetch Menu</button>
+  <button class="btn secondary" onclick="resetUI()">⟳ Reset</button>
+  <div class="filters" id="filters"></div>
+  <div class="spacer"></div>
+  <div class="attempt-badge" id="attemptBadge"></div>
+  <button class="log-toggle" id="logToggle" onclick="toggleLog()">Show Log ▾</button>
+</div>
+
+<!-- Log panel -->
+<div class="log-wrap">
+  <div class="log-panel" id="logPanel">
+    <div class="log-inner" id="logInner"></div>
+  </div>
+</div>
+
+<!-- Status bar -->
+<div class="status-bar" id="statusBar">
+  <div class="dot pulse" id="statusDot"></div>
+  <span id="statusMsg"></span>
+</div>
+
+<!-- Stats bar -->
+<div class="stats-bar" id="statsBar">
+  <div class="stat"><div class="stat-val" id="sItems">—</div><div class="stat-lbl">Menu Items</div></div>
+  <div class="stat"><div class="stat-val" id="sAttempts">—</div><div class="stat-lbl">Attempts</div></div>
+  <div class="stat"><div class="stat-val" id="sTime">—</div><div class="stat-lbl">Elapsed</div></div>
+  <div class="stat"><div class="stat-val" id="sCart">0</div><div class="stat-lbl">Cart Items</div></div>
+</div>
+
+<!-- Main -->
+<div class="main" id="main">
+  <div class="placeholder">
+    Press <strong>▶ Fetch Menu</strong> to retrieve tonight's Indian menu<br>from Dan's Restro (with retry pattern)
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════════════
+   State
+════════════════════════════════════════════════ */
+let logOpen  = false;
+let lastMenu = [];
+let cart     = 0;
+let countdownTimer = null;
+
+/* ════════════════════════════════════════════════
+   Logging utilities
+════════════════════════════════════════════════ */
+function log(cls, msg) {
+  const el = document.getElementById('logInner');
+  const d  = new Date();
+  const ts = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}.${String(d.getMilliseconds()).padStart(3,'0')}`;
+  const row = document.createElement('div');
+  row.className = cls;
+  row.textContent = `[${ts}] ${msg}`;
+  el.appendChild(row);
+  el.scrollTop = el.scrollHeight;
+}
+function clearLog() { document.getElementById('logInner').innerHTML = ''; }
+
+function toggleLog() {
+  logOpen = !logOpen;
+  document.getElementById('logPanel').classList.toggle('open', logOpen);
+  document.getElementById('logToggle').textContent = logOpen ? 'Hide Log ▴' : 'Show Log ▾';
+}
+
+/* ════════════════════════════════════════════════
+   Status bar
+════════════════════════════════════════════════ */
+function setStatus(type, msg, pulse) {
+  const bar = document.getElementById('statusBar');
+  bar.className = `status-bar show ${type}`;
+  document.getElementById('statusDot').className = `dot${pulse ? ' pulse' : ''}`;
+  document.getElementById('statusMsg').textContent = msg;
+}
+function hideStatus() {
+  document.getElementById('statusBar').className = 'status-bar';
+}
+
+/* ════════════════════════════════════════════════
+   Fetch Menu — calls Spring Boot backend
+════════════════════════════════════════════════ */
+async function fetchMenu() {
+  stopCountdown();
+
+  const btn = document.getElementById('fetchBtn');
+  btn.disabled = true;
+  clearLog();
+
+  if (!logOpen) toggleLog(); // auto-open log
+
+  document.getElementById('statsBar').className = 'stats-bar';
+  document.getElementById('filters').innerHTML   = '';
+  document.getElementById('attemptBadge').innerHTML = '';
+
+  log('l-info', '── Dan\'s Restro ── Fetching menu…');
+  log('l-info', 'Calling: GET /api/orders/menu');
+  log('l-info', 'Retry policy: Exponential Backoff + Full Jitter (configured in application.properties)');
+
+  setStatus('loading', 'Contacting Restaurant Service…', true);
+  renderSkeleton();
+
+  const start = Date.now();
+
+  try {
+    const res  = await fetch('/api/orders/menu');
+    const data = await res.json();
+    const elapsed = Date.now() - start;
+
+    if (res.ok) {
+      // ── SUCCESS ───────────────────────────────────────────────
+      log('l-ok',  `✓ Menu received — ${data.itemCount} items (${elapsed}ms)`);
+      setStatus('success', `Menu loaded — ${data.itemCount} items available`, false);
+      document.getElementById('rsStatus').textContent = '● Online';
+      document.getElementById('rsStatus').style.color = 'var(--green)';
+
+      lastMenu = data.items;
+      renderMenu(data.items, 'All');
+      buildFilters(data.items);
+      showStats(data.itemCount, '—', elapsed + 'ms');
+
+      document.getElementById('attemptBadge').innerHTML =
+        `<span style="color:var(--green)">✓ Success</span>`;
+
+      setTimeout(hideStatus, 3000);
+
+    } else {
+      // ── RETRY EXHAUSTED (503) ─────────────────────────────────
+      log('l-err', `✗ All attempts exhausted after ${elapsed}ms`);
+      log('l-err', `  ${data.reason || data.message}`);
+
+      // Log the attempt history returned by the Java service
+      if (data.attemptHistory) {
+        data.attemptHistory.forEach(a => {
+          const icon = a.succeeded ? '✓' : '✗';
+          log(a.succeeded ? 'l-ok' : 'l-warn',
+            `  Attempt ${a.attemptNumber}: ${icon} ${a.errorMessage || 'success'}`
+            + (a.nextDelayMs ? ` | next delay: ${a.nextDelayMs}ms` : ''));
+        });
+      }
+
+      setStatus('error', `Service unavailable after ${data.totalAttempts} attempts`, false);
+      document.getElementById('rsStatus').textContent = '● Offline';
+      document.getElementById('rsStatus').style.color = 'var(--red)';
+
+      document.getElementById('attemptBadge').innerHTML =
+        `<span style="color:var(--red)">✗ Exhausted</span>`;
+
+      renderError(data);
+      showStats('—', data.totalAttempts || '—', (data.totalElapsedMs || elapsed) + 'ms');
+    }
+
+  } catch (networkErr) {
+    // Food Ordering Service itself is unreachable
+    const elapsed = Date.now() - start;
+    log('l-err', `✗ Cannot reach Food Ordering Service: ${networkErr.message}`);
+    setStatus('error', 'Cannot connect to Food Ordering Service (is it running?)', false);
+    renderNetworkError();
+  }
+
+  btn.disabled = false;
+}
+
+/* ════════════════════════════════════════════════
+   Render helpers
+════════════════════════════════════════════════ */
+function renderSkeleton() {
+  const cards = Array.from({length: 6}, (_, i) => `
+    <div class="skel-card" style="animation-delay:${i*.1}s">
+      <div class="skel-line" style="width:60px;height:9px"></div>
+      <div class="skel-line" style="width:75%;height:20px;margin-top:.4rem"></div>
+      <div class="skel-line" style="width:100%;height:11px"></div>
+      <div class="skel-line" style="width:80%;height:11px"></div>
+      <div class="skel-line" style="width:35%;height:18px;margin-top:.6rem"></div>
+    </div>`).join('');
+  document.getElementById('main').innerHTML = `<div class="skel-grid">${cards}</div>`;
+}
+
+function buildFilters(items) {
+  const cats = ['All', ...new Set(items.map(i => i.category))];
+  document.getElementById('filters').innerHTML = cats.map(c =>
+    `<button class="pill ${c==='All'?'active':''}" onclick="filterMenu('${c}')">${c}</button>`
+  ).join('');
+}
+
+function filterMenu(cat) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.textContent === cat));
+  renderMenu(lastMenu, cat);
+}
+
+function renderMenu(items, filter) {
+  const filtered = filter === 'All' ? items : items.filter(i => i.category === filter);
+  const cards = filtered.map((item, idx) => `
+    <div class="menu-card" style="animation-delay:${idx*.05}s" onclick="addToCart('${item.name}')">
+      <div class="cat">${item.category}</div>
+      <div class="mname">${item.name}</div>
+      <div class="mdesc">${item.description}</div>
+      <div class="mfooter">
+        <div class="mprice"><small>₹</small>${item.price.toFixed(0)}</div>
+        ${item.dietaryTag ? `<span class="tag ${item.dietaryTag}">${item.dietaryTag}</span>` : ''}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('main').innerHTML = `
+    <div class="section-label">${filter === 'All' ? 'All items' : filter}
+      <span>— ${filtered.length} dishes</span></div>
+    <div class="menu-grid">${cards}</div>`;
+}
+
+function renderError(data) {
+  const historyRows = (data.attemptHistory || []).map(a => `
+    <div class="attempt-row ${a.succeeded ? 'ok' : 'fail'}">
+      <span class="anum">Attempt ${a.attemptNumber}</span>
+      <span class="astatus">${a.succeeded ? '✓ Succeeded' : ('✗ ' + (a.errorMessage || 'Failed'))}
+        ${a.nextDelayMs ? `<span style="color:var(--muted)"> → retry in ${a.nextDelayMs}ms</span>` : ''}
+      </span>
+    </div>`).join('');
+
+  document.getElementById('main').innerHTML = `
+    <div class="error-state">
+      <div class="error-icon">🍽</div>
+      <div class="error-title">Temporarily <em>Unavailable</em></div>
+      <div class="error-sub">
+        Dan's Restro could not be reached after
+        ${data.totalAttempts || '?'} attempt(s) over ${data.totalElapsedMs || '?'}ms.
+        <br>Our retry engine applied exponential backoff with full jitter between attempts.
+      </div>
+      ${data.reason ? `<div class="error-detail">${data.reason}</div>` : ''}
+      ${historyRows ? `<div class="retry-attempts">${historyRows}</div>` : ''}
+      <div class="countdown" id="countdown"></div>
+      <button class="btn" onclick="fetchMenu()">Try Again</button>
+    </div>`;
+
+  // Auto-retry countdown
+  startCountdown(15);
+}
+
+function renderNetworkError() {
+  document.getElementById('main').innerHTML = `
+    <div class="error-state">
+      <div class="error-icon">⚠️</div>
+      <div class="error-title">Service <em>Unreachable</em></div>
+      <div class="error-sub">
+        Cannot connect to the Food Ordering Service on port 8080.<br>
+        Make sure both microservices are running:
+        <br><br>
+        <code style="color:var(--gold)">mvn -pl food-ordering-service spring-boot:run</code><br>
+        <code style="color:var(--gold)">mvn -pl restaurant-service spring-boot:run</code>
+      </div>
+      <button class="btn" style="margin-top:1rem" onclick="fetchMenu()">Retry Connection</button>
+    </div>`;
+}
+
+function showStats(items, attempts, time) {
+  document.getElementById('sItems').textContent    = items;
+  document.getElementById('sAttempts').textContent = attempts;
+  document.getElementById('sTime').textContent     = time;
+  document.getElementById('statsBar').className    = 'stats-bar show';
+}
+
+function addToCart(name) {
+  cart++;
+  document.getElementById('sCart').textContent = cart;
+  showToast(`${name} added to cart`);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function resetUI() {
+  stopCountdown();
+  document.getElementById('main').innerHTML = `
+    <div class="placeholder">
+      Press <strong>▶ Fetch Menu</strong> to retrieve tonight's Indian menu<br>from Dan's Restro (with retry pattern)
+    </div>`;
+  hideStatus();
+  clearLog();
+  document.getElementById('filters').innerHTML    = '';
+  document.getElementById('attemptBadge').innerHTML = '';
+  document.getElementById('statsBar').className   = 'stats-bar';
+  document.getElementById('rsStatus').textContent = '— not connected —';
+  document.getElementById('rsStatus').style.color = '';
+  cart = 0;
+  document.getElementById('sCart').textContent = '0';
+  lastMenu = [];
+}
+
+/* ════════════════════════════════════════════════
+   Auto-retry countdown
+════════════════════════════════════════════════ */
+function startCountdown(seconds) {
+  let t = seconds;
+  const el = () => document.getElementById('countdown');
+  countdownTimer = setInterval(() => {
+    t--;
+    if (el()) el().textContent = `Auto-retry in ${t}s`;
+    if (t <= 0) {
+      stopCountdown();
+      fetchMenu();
+    }
+  }, 1000);
+  if (el()) el().textContent = `Auto-retry in ${t}s`;
+}
+
+function stopCountdown() {
+  if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+  const el = document.getElementById('countdown');
+  if (el) el.textContent = '';
+}
+</script>
+</body>
+</html>
